@@ -2615,9 +2615,14 @@ mod warn_target_tests {
             "reply_errno must log under this crate, not the limiter's module"
         );
     }
+}
+
+#[cfg(test)]
+mod mount_config_tests {
+    use super::{SessionACL, mount_config};
 
     #[test]
-    fn mount_config_sets_session_acl_from_allow_other() {
+    fn sets_session_acl_from_allow_other() {
         let enabled = mount_config("musefs", true);
         assert_eq!(enabled.acl, SessionACL::All);
 
