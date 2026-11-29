@@ -4,13 +4,12 @@
 use fuser::MountOption;
 
 /// Read-only mount options for `fs_name`, plus any per-OS additions. With
-/// `allow_other`, also mount `allow_other` + `default_permissions` so an account
-/// other than the mounting user can reach the mount and the presented owner/mode
-/// bits are kernel-enforced.
+/// `allow_other`, also mount `default_permissions` so the presented owner/mode
+/// bits are kernel-enforced (while `SessionACL::All` on `fuser::Config` adds
+/// `allow_other` and admits non-owner UIDs in the userspace dispatch loop).
 pub fn options(fs_name: &str, allow_other: bool) -> Vec<MountOption> {
     let mut opts = vec![MountOption::RO, MountOption::FSName(fs_name.to_string())];
     if allow_other {
-        opts.push(MountOption::CUSTOM("allow_other".to_string()));
         opts.push(MountOption::DefaultPermissions);
     }
     extend_os_specific(&mut opts, fs_name);
@@ -94,16 +93,14 @@ mod tests {
     }
 
     #[test]
-    fn allow_other_adds_allow_other_and_default_permissions() {
+    fn allow_other_adds_default_permissions() {
         let opts = options("musefs", true);
-        assert!(opts.contains(&MountOption::CUSTOM("allow_other".to_string())));
         assert!(opts.contains(&MountOption::DefaultPermissions));
     }
 
     #[test]
-    fn no_allow_other_omits_allow_other_and_default_permissions() {
+    fn no_allow_other_omits_default_permissions() {
         let opts = options("musefs", false);
-        assert!(!opts.contains(&MountOption::CUSTOM("allow_other".to_string())));
         assert!(!opts.contains(&MountOption::DefaultPermissions));
     }
 }

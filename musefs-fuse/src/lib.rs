@@ -16,7 +16,7 @@ use fuser::{
     AccessFlags, BackgroundSession, Config, FileAttr, FileHandle, FileType, Filesystem, FopenFlags,
     Generation, INodeNo, InitFlags, KernelConfig, LockOwner, Notifier, OpenAccMode, OpenFlags,
     ReplyAttr, ReplyData, ReplyDirectory, ReplyDirectoryPlus, ReplyEmpty, ReplyEntry, ReplyOpen,
-    ReplyStatfs, ReplyXattr, Request, Session,
+    ReplyStatfs, ReplyXattr, Request, Session, SessionACL,
 };
 use musefs_core::CoreError;
 use musefs_core::Fh;
@@ -1647,6 +1647,9 @@ impl Filesystem for MusefsFs {
 fn mount_config(fs_name: &str, allow_other: bool) -> Config {
     let mut cfg = Config::default();
     cfg.mount_options = platform::mount::options(fs_name, allow_other);
+    if allow_other {
+        cfg.acl = SessionACL::All;
+    }
     cfg
 }
 
@@ -2611,5 +2614,14 @@ mod warn_target_tests {
             hits[0].0, "musefs_fuse",
             "reply_errno must log under this crate, not the limiter's module"
         );
+    }
+
+    #[test]
+    fn mount_config_sets_session_acl_from_allow_other() {
+        let enabled = mount_config("musefs", true);
+        assert_eq!(enabled.acl, SessionACL::All);
+
+        let disabled = mount_config("musefs", false);
+        assert_eq!(disabled.acl, SessionACL::Owner);
     }
 }
